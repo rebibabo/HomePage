@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>袁忠升 | Zhongsheng Yuan</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="rain-canvas"></canvas>   <!-- 雨点画布 -->
+  <div class="container">
+    <header>
+      <div class="info">
+        <h1 id="name"></h1>
+        <p id="contact"></p>
+      </div>
+      
+      <div class="lang-switch">
+        <button data-lang="zh" class="active">简体</button>
+        <button data-lang="zhtw">繁體</button>
+        <button data-lang="en">English</button>
+      </div>
+    </header>
+
+    <main id="content">
+      <!-- 内容由 JS 动态生成 -->
+    </main>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="main.js"></script>
+  <script>
+    const canvas = document.getElementById('rain-canvas');
+    const ctx = canvas.getContext('2d');
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      canvas.style.position = 'fixed';
+      canvas.style.top = '0';
+      canvas.style.left = '0';
+      canvas.style.zIndex = '-1';           // 放在最前面
+      canvas.style.pointerEvents = 'none';    // 不干扰鼠标点击
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    // 全局风向角度（弧度），会随时间缓慢变化
+    let globalAngle = 0;           // 当前风向（弧度，0=垂直向下）
+    let angleChangeSpeed = 0.003; // 风向变化速度（越小越慢）
+
+    const drops = [];
+    const numDrops = 200;          // 雨点数量
+    const baseSpeed = 6;           // 基础下落速度
+
+    class Drop {
+      constructor() {
+        this.reset();
+      }
+
+      reset() {
+        this.x = Math.random() * (canvas.width + 200) - 100; // 左右稍微超出屏幕
+        this.y = Math.random() * -canvas.height * 1.2;
+        this.length = Math.random() * 18 + 12;
+        this.speed = Math.random() * 3 + baseSpeed;
+        this.opacity = Math.random() * 0.35 + 0.35; // 0.35~0.7 比较明显
+        this.thickness = Math.random() * 1.2 + 0.8;
+      }
+
+      update() {
+        // 使用全局风向角度
+        const dx = Math.sin(globalAngle) * this.speed * 1.5;
+        const dy = Math.cos(globalAngle) * this.speed;
+
+        this.x += dx;
+        this.y += dy;
+
+        // 超出屏幕后重置
+        if (this.y > canvas.height + 50 || this.x < -100 || this.x > canvas.width + 100) {
+          this.reset();
+        }
+      }
+
+      draw() {
+        ctx.beginPath();
+        ctx.moveTo(this.x, this.y);
+
+        // 终点根据风向计算
+        const endX = this.x + Math.sin(globalAngle) * this.length * 1.8;
+        const endY = this.y + Math.cos(globalAngle) * this.length;
+
+        ctx.lineTo(endX, endY);
+        ctx.strokeStyle = `rgba(70, 130, 255, ${this.opacity})`; // 偏蓝雨线
+        ctx.lineWidth = this.thickness;
+        ctx.lineCap = 'round';
+        ctx.stroke();
+      }
+    }
+
+    // 创建雨滴
+    for (let i = 0; i < numDrops; i++) {
+      drops.push(new Drop());
+    }
+
+    let time = 0;
+
+    function animate() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // 缓慢改变全局风向（模拟风向漂移）
+      time += 0.016; // ≈60fps
+      globalAngle = Math.sin(time * angleChangeSpeed) * 0.6; // 幅度±约34度
+
+      drops.forEach(drop => {
+        drop.update();
+        drop.draw();
+      });
+
+      requestAnimationFrame(animate);
+    }
+
+    animate();
+  </script>
+</body>
+</html>
